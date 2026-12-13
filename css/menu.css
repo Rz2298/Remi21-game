@@ -1,0 +1,201 @@
+#main-menu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.menu-bg {
+  position: absolute;
+  inset: 0;
+  background: 
+    radial-gradient(circle at 20% 20%, rgba(34, 197, 94, 0.15), transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(59, 130, 246, 0.15), transparent 50%),
+    var(--bg-dark);
+}
+
+.menu-content {
+  position: relative;
+  text-align: center;
+  z-index: 1;
+}
+
+.game-title {
+  font-size: 96px;
+  font-weight: 900;
+  letter-spacing: 8px;
+  color: var(--accent-gold);
+  text-shadow: 0 0 30px rgba(240, 192, 64, 0.6), 4px 4px 0 rgba(0, 0, 0, 0.5);
+  margin-bottom: 12px;
+  animation: titlePulse 3s ease-in-out infinite;
+}
+
+@keyframes titlePulse {
+  0%, 100% { text-shadow: 0 0 30px rgba(240, 192, 64, 0.6), 4px 4px 0 rgba(0, 0, 0, 0.5); }
+  50% { text-shadow: 0 0 50px rgba(240, 192, 64, 1), 4px 4px 0 rgba(0, 0, 0, 0.5); }
+}
+
+.game-subtitle {
+  font-size: 16px;
+  color: var(--text-dim);
+  margin-bottom: 60px;
+  letter-spacing: 2px;
+}
+
+.version {
+  position: absolute;
+  bottom: -150px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  color: #555;
+}
+
+/* Popup Mode */
+.mode-buttons {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.btn-mode {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 32px;
+  background: var(--bg-panel-light);
+  border: 2px solid transparent;
+  min-width: 140px;
+}
+
+.btn-mode:hover {
+  border-color: var(--accent-gold);
+  background: #303050;
+  transform: translateY(-4px);
+}
+
+.mode-icon { font-size: 40px; }
+.mode-label { font-size: 20px; font-weight: 700; color: var(--accent-gold); }
+.mode-desc { font-size: 12px; color: var(--text-dim); }
+
+@media (max-width: 600px) {
+  .game-title { font-size: 56px; letter-spacing: 4px; }
+  .mode-buttons { flex-direction: column; }
+  .btn-mode { min-width: unset; }
+}
+
+/* Popup Online Tambahan */
+.online-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.online-choice .btn {
+  width: 100%;
+}
+/* Premium casino lobby styling */
+.menu-bg {
+  background:
+    radial-gradient(ellipse at 50% 42%,rgba(31,112,72,.34),transparent 48%),
+    radial-gradient(circle at 12% 15%,rgba(226,184,96,.12),transparent 32%),
+    radial-gradient(circle at 88% 84%,rgba(226,184,96,.09),transparent 34%),
+    repeating-linear-gradient(45deg,rgba(255,255,255,.012) 0 1px,transparent 1px 5px),
+    linear-gradient(145deg,#0c2c1d,#04110b 75%);
+}
+.menu-content { padding: 34px 28px; }
+.game-title {
+  color: #f4d58d;
+  font-size: clamp(58px, 11vw, 104px);
+  letter-spacing: 5px;
+  font-family: Georgia, 'Times New Roman', serif;
+  text-shadow: 0 2px 0 #7d5925, 0 5px 0 #382715, 0 12px 32px rgba(0,0,0,.8), 0 0 34px rgba(235,190,99,.35);
+}
+.game-subtitle { color:#d2c6a8; letter-spacing:4px; text-transform:uppercase; font-size:12px; }
+.version { color:rgba(220,205,166,.5); }
+.mode-buttons { gap:12px; }
+.btn-mode {
+  background: linear-gradient(150deg,rgba(30,72,51,.98),rgba(10,32,22,.98));
+  border:1px solid rgba(232,189,98,.32);
+  border-radius:18px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08),0 12px 26px rgba(0,0,0,.28);
+}
+.btn-mode:hover { border-color:#e8bd62; background:linear-gradient(150deg,#285d40,#102c1e); }
+.mode-icon { filter:drop-shadow(0 3px 5px rgba(0,0,0,.35)); }
+.mode-label { color:#f0cf83; }
+.mode-desc { color:#b5c5b9; }
+
+
+/* Tombol dan panel informasi aturan permainan */
+.btn-info {
+  width: 100%;
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  border: 1px solid rgba(232,189,98,.55);
+  border-radius: 12px;
+  color: #f4d58d;
+  background: linear-gradient(145deg,rgba(34,78,55,.98),rgba(12,39,27,.98));
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .4px;
+}
+.btn-info:hover {
+  background: linear-gradient(145deg,#326c4c,#173d2b);
+  border-color: #f4d58d;
+}
+.popup-info-panel {
+  width: min(720px, 92vw);
+  min-width: 0;
+  max-height: 88vh;
+  padding: 28px 24px 24px;
+}
+.popup-info-panel h2 {
+  padding: 0 38px 0 8px;
+  line-height: 1.35;
+}
+.game-info-content {
+  color: #e9eee8;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.game-info-content section {
+  margin: 0 0 18px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid rgba(232,189,98,.18);
+}
+.game-info-content section:last-child {
+  border-bottom: 0;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+.game-info-content h3 {
+  color: #f0cf83;
+  text-align: left;
+  font-size: 16px;
+  margin: 0 0 7px;
+}
+.game-info-content ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.game-info-content li {
+  margin: 4px 0;
+}
+@media (max-width: 600px) {
+  .popup-info-panel {
+    width: 94vw;
+    max-height: 86vh;
+    padding: 24px 17px 18px;
+  }
+  .game-info-content { font-size: 13px; }
+  .game-info-content h3 { font-size: 15px; }
+}
+
+/* Aksi tambahan pada menu utama */
+.menu-actions { display:flex; flex-direction:column; align-items:center; gap:12px; width:min(330px,82vw); margin:0 auto; }
+.menu-actions #btn-main { width:100%; }
+.btn-menu-secondary { width:100%; min-height:48px; padding:12px 20px; color:#f0cf83; background:linear-gradient(145deg,rgba(24,58,41,.96),rgba(8,27,18,.98)); border:1px solid rgba(232,189,98,.42); }
+.btn-menu-secondary.btn-exit { color:#f0c3b8; border-color:rgba(189,78,78,.48); }
+@media (max-height:560px) { .game-subtitle { margin-bottom:22px; } .menu-content { padding:18px; } .game-title { font-size:clamp(42px,9vw,70px); } .menu-actions { gap:8px; } .menu-actions .btn-large { padding:12px 30px; font-size:21px; } }
