@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Remi21</title>
+  
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/menu.css">
+  <link rel="stylesheet" href="css/lobby.css">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/cards.css">
+  
+</head>
+<body>
+  <!-- ==================== AUDIO BACKGROUND ==================== -->
+  <audio id="bg-music" preload="auto" playsinline></audio>
+
+  <!--
+    PLAYLIST MUSIK BACKGROUND
+    Tambahkan nama file musik baru ke array PLAYLIST di bawah.
+    Contoh: "assets/audio/musik-2.mp3"
+    Browser/WebView tidak bisa membaca isi folder audio secara otomatis.
+  -->
+  <script>
+    (() => {
+      "use strict";
+
+      // Lagu dipilih secara acak setiap kali aplikasi dibuka.
+      // Lagu pembukaan berikutnya tidak akan sama dengan pembukaan sebelumnya.
+      // Setelah lagu selesai, playlist tetap lanjut secara berurutan.
+      // Pastikan semua 10 file tersedia di folder assets/audio/.
+      const PLAYLIST = [
+        "assets/audio/musik.mp3",
+        "assets/audio/musik-2.mp3",
+        "assets/audio/musik-3.mp3",
+        "assets/audio/musik-4.mp3",
+        "assets/audio/musik-5.mp3",
+        "assets/audio/musik-6.mp3",
+        "assets/audio/musik-7.mp3",
+        "assets/audio/musik-8.mp3",
+        "assets/audio/musik-9.mp3",
+        "assets/audio/musik-10.mp3"
+      ];
+
+      const audio = document.getElementById("bg-music");
+      if (!audio || !PLAYLIST.length) return;
+
+      let currentTrack = 0;
+      let userHasInteracted = false;
+      let failedTracks = new Set();
+      const LAST_START_TRACK_KEY = "remi21_last_start_track";
+      const previousStartTrack = Number(localStorage.getItem(LAST_START_TRACK_KEY));
+
+      // Pilih indeks acak, kecuali lagu yang dipilih saat aplikasi dibuka sebelumnya.
+      function chooseStartupTrack() {
+        if (PLAYLIST.length === 1) return 0;
+        const validPrevious = Number.isInteger(previousStartTrack) &&
+          previousStartTrack >= 0 && previousStartTrack < PLAYLIST.length;
+        const candidates = PLAYLIST.map((_, index) => index)
+          .filter(index => !validPrevious || index !== previousStartTrack);
+        const selected = candidates[Math.floor(Math.random() * candidates.length)];
+        localStorage.setItem(LAST_START_TRACK_KEY, String(selected));
+        return selected;
+      }
+
+      currentTrack = chooseStartupTrack();
+
+      const MUSIC_VOLUME_KEY = "remi21_music_volume";
+      const MUSIC_ENABLED_KEY = "remi21_music_enabled";
+      let musicVolume = Math.max(0, Math.min(1, Number(localStorage.getItem(MUSIC_VOLUME_KEY) ?? 0.3)));
+      let musicEnabled = localStorage.getItem(MUSIC_ENABLED_KEY) !== "false";
+      audio.volume = musicVolume;
+
+      window.remiMusic = {
+        setVolume(value) {
+          musicVolume = Math.max(0, Math.min(1, Number(value) || 0));
+          audio.volume = musicVolume;
+          localStorage.setItem(MUSIC_VOLUME_KEY, String(musicVolume));
+        },
+        getVolume() { return musicVolume; },
+        setEnabled(enabled) {
+          musicEnabled = Boolean(enabled);
+          localStorage.setItem(MUSIC_ENABLED_KEY, String(musicEnabled));
+          if (!musicEnabled) audio.pause();
+          else if (userHasInteracted && audio.paused) audio.play().catch(() => {});
+        },
+        isEnabled() { return musicEnabled; },
+        resume() {
+          if (musicEnabled && userHasInteracted && audio.paused) audio.play().catch(() => {});
+        }
+      };
+
+      function playTrack(index) {
+        if (!PLAYLIST.length) return;
+        currentTrack = (index + PLAYLIST.length) % PLAYLIST.length;
+        let checked = 0;
+        while (failedTracks.has(currentTrack) && checked < PLAYLIST.length) {
+          currentTrack = (currentTrack + 1) % PLAYLIST.length;
+          checked++;
+        }
+        if (checked >= PLAYLIST.length) {
+          console.warn("Semua file musik dalam playlist gagal dimuat.");
+          return;
+        }
+        audio.src = PLAYLIST[currentTrack];
+        audio.load();
+
+        audio.volume = musicVolume;
+        if (userHasInteracted && musicEnabled) {
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch((error) => {
+              console.info("Musik belum dapat diputar:", error.message);
+            });
+          }
+        }
+      }
+
+      function startMusicAfterInteraction() {
+        userHasInteracted = true;
+        if (!audio.src) {
+          playTrack(currentTrack);
+          return;
+        }
+        if (musicEnabled && audio.paused) {
+          audio.volume = musicVolume;
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch((error) => {
+              console.info("Musik belum dapat diputar:", error.message);
+            });
+          }
+        }
+      }
+
+      audio.addEventListener("ended", () => playTrack(currentTrack + 1));
+      audio.addEventListener("error", () => {
+        console.warn("File musik gagal dimuat:", PLAYLIST[currentTrack]);
+        failedTracks.add(currentTrack);
+        if (failedTracks.size < PLAYLIST.length) playTrack(currentTrack + 1);
+        else console.warn("Tidak ada file musik yang dapat diputar.");
+      });
+
+      // Siapkan lagu acak saat aplikasi dibuka.
+      // WebView dapat memblokir autoplay; suara mulai setelah sentuhan/klik pertama.
+      audio.src = PLAYLIST[currentTrack];
+      document.addEventListener("pointerdown", startMusicAfterInteraction, { once: true });
+      document.addEventListener("keydown", startMusicAfterInteraction, { once: true });
+      document.addEventListener("touchstart", startMusicAfterInteraction, { once: true, passive: true });
+    })();
+  </script>
+
+  <!-- ==================== 1. LAYAR MENU UTAMA ==================== -->
+  <div id="main-menu" class="screen">
+    <div class="menu-bg"></div>
+    <div class="menu-content">
+      <h1 class="game-title">REMI21</h1>
+      <p class="game-subtitle">Life Is A Single Player Game</p>
+      <div class="menu-actions">
+        <button id="btn-main" class="btn btn-primary btn-large">MAIN</button>
+        <button id="btn-menu-settings" class="btn btn-menu-secondary">⚙ SETTING</button>
+        <button id="btn-exit-app" class="btn btn-menu-secondary btn-exit">EXIT</button>
+      </div>
+      <p class="version">v1.0 — RZGameDEV</p>
+    </div>
+  </div>
+
+  <!-- Pengaturan audio dapat dibuka dari menu utama maupun layar game -->
+  <div id="popup-settings" class="popup hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="popup-backdrop" data-close-settings></div>
+    <div class="popup-panel settings-panel">
+      <button class="btn-close" id="btn-settings-close" aria-label="Tutup pengaturan">✕</button>
+      <h2 id="settings-title">PENGATURAN SUARA</h2>
+      <div class="setting-row">
+        <label for="setting-music-volume">Musik latar</label>
+        <div class="setting-control"><input id="setting-music-enabled" type="checkbox" checked><input id="setting-music-volume" type="range" min="0" max="100" value="30"><output id="setting-music-value">30%</output></div>
+      </div>
+      <div class="setting-row">
+        <label for="setting-sfx-volume">Efek suara</label>
+        <div class="setting-control"><input id="setting-sfx-enabled" type="checkbox" checked><input id="setting-sfx-volume" type="range" min="0" max="100" value="80"><output id="setting-sfx-value">80%</output></div>
+      </div>
+      <p class="settings-hint">Pengaturan suara tersimpan otomatis.</p>
+      <button id="btn-settings-done" class="btn btn-primary settings-done">SELESAI</button>
+    </div>
+  </div>
+
+  <!-- Popup ID Room: hanya dibuka dari tombol info pada game online -->
+  <div id="popup-room-info" class="popup hidden" role="dialog" aria-modal="true" aria-labelledby="room-info-title">
+    <div class="popup-backdrop" data-close-room-info></div>
+    <div class="popup-panel room-info-panel">
+      <button class="btn-close" id="btn-room-info-close" aria-label="Tutup informasi room">✕</button>
+      <h2 id="room-info-title">ID ROOM ONLINE</h2>
+      <p class="room-info-description">Berikan ID ini kepada pemain yang ingin bergabung ke room kamu.</p>
+      <div id="room-info-value" class="room-info-code">—</div>
+      <button id="btn-room-info-done" class="btn btn-primary settings-done">TUTUP</button>
+    </div>
+  </div>
+
+  <!-- Popup Pilih Mode -->
+  <div id="popup-mode" class="popup hidden">
+    <div class="popup-backdrop"></div>
+    <div class="popup-panel">
+      <h2>PILIH MODE</h2>
+      <div class="mode-buttons">
+        <button class="btn btn-mode" data-mode="offline">
+          <span class="mode-icon">🎮</span>
+          <span class="mode-label">OFFLINE</span>
+          <span class="mode-desc">Lawan BOT</span>
+        </button>
+        <button class="btn btn-mode" data-mode="online">
+          <span class="mode-icon">🌐</span>
+          <span class="mode-label">ONLINE</span>
+          <span class="mode-desc">MABAR</span>
+        </button>
+      </div>
+      <button id="btn-info-mode" class="btn btn-info">ⓘ CARA BERMAIN & ATURAN</button>
+      <button id="btn-cancel-mode" class="btn btn-cancel">BATAL</button>
+    </div>
+  </div>
+
+  <!-- Popup Online -->
+  <div id="popup-online" class="popup hidden">
+    <div class="popup-backdrop"></div>
+    <div class="popup-panel">
+      <h2>ONLINE MODE</h2>
+      <div class="online-choice">
+        <button id="btn-create-room" class="btn btn-primary btn-large">BUAT ROOM</button>
+        <button id="btn-join-room" class="btn btn-primary btn-large">GABUNG ROOM</button>
+      </div>
+      <button id="btn-info-online" class="btn btn-info">ⓘ CARA BERMAIN & ATURAN</button>
+      <button id="btn-cancel-online" class="btn btn-cancel">KEMBALI</button>
+    </div>
+  </div>
+
+  <!-- Popup Informasi Permainan -->
+  <div id="popup-game-info" class="popup hidden">
+    <div class="popup-backdrop"></div>
+    <div class="popup-panel popup-info-panel">
+      <button class="btn-close" id="btn-close-game-info" aria-label="Tutup informasi">✕</button>
+      <h2>CARA BERMAIN & ATURAN</h2>
+      <div class="game-info-content">
+        <section>
+          <h3>1. Persiapan</h3>
+          <ul>
+            <li>Permainan dimainkan oleh 4 pemain.</li>
+            <li>Setiap pemain menerima 21 kartu.</li>
+            <li>Satu kartu dari sisa pembagian ditentukan secara acak sebagai Joker Universal. Kartu dengan nilai/rank yang sama berfungsi sebagai Joker.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>2. Fase 1 — Membuka Kartu Seri</h3>
+          <ul>
+            <li>Setiap pemain harus membuka minimal 3 kartu untuk membentuk kartu SERI.</li>
+            <li>Kartu seri harus memiliki jenis/simbol yang sama dan urutan angka yang berurutan.</li>
+            <li>Joker Universal dapat menggantikan kartu yang dibutuhkan dalam kombinasi.</li>
+            <li>Pemain yang tidak berhasil membuka kartu seri sampai gilirannya harus menerima kekalahan pada permainan tersebut.</li>
+            <li>Setelah semua pemain berhasil membuka seri, permainan berlanjut ke Fase 2.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>3. Fase 2 — Membuang dan Menyambung Kombinasi</h3>
+          <ul>
+            <li>Pemain dapat membuang kombinasi minimal 3 kartu berupa SERI atau TRIPLE.</li>
+            <li>SERI adalah kartu berurutan dengan jenis/simbol yang sama.</li>
+            <li>TRIPLE adalah 3 kartu atau lebih dengan rank/angka yang sama.</li>
+            <li>Pemain dapat menyambung kombinasi yang sudah berada di meja jika kartu yang dimainkan memenuhi aturan sambungan.</li>
+            <li>Saat PASS, pemain menutup 1 kartu dari tangannya.</li>
+            <li>Jika terjadi 4 kali PASS berturut-turut tanpa ada kombinasi baru yang dimainkan, permainan berakhir dan nilai kartu tersisa dihitung.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>4. Penentuan Pemenang</h3>
+          <ul>
+            <li>Pemain yang lebih dulu menghabiskan seluruh kartu menjadi pemenang.</li>
+            <li>Jika permainan berakhir melalui PASS, pemain dengan total nilai kartu tersisa paling kecil menjadi pemenang.</li>
+            <li>Pemain dengan total nilai kartu tersisa paling besar menjadi pemain yang mengocok pada permainan berikutnya.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>5. Nilai Kartu</h3>
+          <ul>
+            <li>Kartu angka 2–10 bernilai sesuai angka.</li>
+            <li>Jack, Queen, dan King bernilai 10.</li>
+            <li>As bernilai 50.</li>
+            <li>Joker Universal bernilai 100.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>6. Bintang dan BAGONG</h3>
+          <ul>
+            <li>Setiap kali kalah, pemain mendapatkan 1 Bintang. Kekalahan dihitung secara akumulatif selama sesi, tidak harus berturut-turut.</li>
+            <li>Jika seluruh 4 Bintang sudah terbagi, pemain yang baru kalah mengambil 1 Bintang dari pemilik Bintang yang memiliki sisa nilai kartu paling sedikit.</li>
+            <li>Pemain yang mengumpulkan 4 Bintang menjadi <strong>BAGONG</strong>. Player Info menampilkan tulisan BAGONG sebagai pengganti jumlah Bintang.</li>
+            <li>Status BAGONG bertahan selama sesi permainan. Jika pemain lain kemudian mencapai 4 Bintang, status BAGONG berpindah kepadanya.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>7. Mode Online</h3>
+          <ul>
+            <li>Buat Room untuk menjadi Host, atau Gabung Room untuk masuk ke permainan teman.</li>
+            <li>WIFI LOKAL digunakan saat pemain berada dalam jaringan Wi-Fi/LAN yang sama.</li>
+            <li>INTERNET digunakan untuk bermain dari lokasi yang berbeda.</li>
+            <li>Aturan permainan dan perhitungan Bintang/BAGONG berlaku sama seperti mode Offline.</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup Koneksi -->
+  <div id="popup-connection" class="popup hidden">
+    <div class="popup-backdrop"></div>
+    <div class="popup-panel">
+      <h2>PILIH KONEKSI</h2>
+      <div class="mode-buttons">
+        <button class="btn btn-mode" data-conn="lan">
+          <span class="mode-icon">📶</span>
+          <span class="mode-label">WIFI LOKAL</span>
+          <span class="mode-desc">Bermain melalui hotspot atau Wi-Fi yang sama</span>
+        </button>
+        <button class="btn btn-mode" data-conn="internet">
+          <span class="mode-icon">🌍</span>
+          <span class="mode-label">INTERNET</span>
+          <span class="mode-desc">Beda lokasi (P2P)</span>
+        </button>
+      </div>
+      <button id="btn-cancel-connection" class="btn btn-cancel">KEMBALI</button>
+    </div>
+  </div>
+
+  <!-- ==================== 2. LAYAR LOBBY ==================== -->
+  <div id="lobby-screen" class="screen lobby-screen hidden">
+    <div class="lobby-header">
+      <h2 id="lobby-title">INTERNET</h2>
+      <div id="room-info" class="room-info">Menghubungkan...</div>
+    </div>
+    <div class="lobby-content">
+      <div id="player-list" class="player-list">
+        <div class="player-item empty">
+          <span class="p-name">Menunggu...</span>
+        </div>
+      </div>
+    </div>
+    <div class="lobby-footer">
+      <button id="btn-start-game" class="btn btn-primary btn-large" disabled>MULAI GAME</button>
+      <button id="btn-leave-lobby" class="btn btn-cancel">KELUAR</button>
+    </div>
+  </div>
+
+  <!-- ==================== 3. LAYAR GAME ==================== -->
+  <div id="game-root" class="screen game-screen hidden">
+    <div id="anim-container" class="anim-container hidden">
+      <div id="deck-pile" class="deck-pile"></div>
+    </div>
+<div class="game-top-actions">
+  <button id="btn-game-room-info" class="btn btn-icon-room-info hidden" aria-label="Informasi ID Room" title="Informasi ID Room">i</button>
+  <button id="btn-game-settings" class="btn btn-icon-settings" aria-label="Pengaturan suara" title="Pengaturan suara">⚙</button>
+  <button id="btn-kembali-game" class="btn btn-cancel game-back-button">KEMBALI</button>
+</div>
+
+    <div id="banner" class="banner hidden">
+      <span id="banner-text"></span>
+    </div>
+
+    <div id="joker-info" class="joker-info"></div>
+    <div id="player-info-panel" class="player-info-panel"></div>
+    <div id="table-area" class="table-area"></div>
+    <div id="hand-area" class="hand-area"></div>
+
+    <div id="action-bar" class="action-bar">
+      <button id="btn-sort" class="btn btn-sort">SORT</button>
+      <button id="btn-pass" class="btn btn-pass">PASS</button>
+      <button id="btn-buang" class="btn btn-buang">BUANG</button>
+      <button id="btn-konfirmasi" class="btn btn-konfirmasi hidden">KONFIRMASI</button>
+    </div>
+
+    <!-- Popups Game -->
+    <div id="popup-meja" class="popup hidden">
+      <div class="popup-backdrop"></div>
+      <div class="popup-panel popup-meja-panel">
+        <button class="btn-close" id="btn-meja-close">✕</button>
+        <h3 id="popup-meja-title">DETAIL SERI</h3>
+        <div id="popup-meja-cards" class="popup-cards"></div>
+        <div class="popup-meja-actions">
+          <button id="btn-arah-kiri" class="btn btn-arah">−</button>
+          <button id="btn-ikut" class="btn btn-ikut hidden">IKUT</button>
+          <button id="btn-arah-kanan" class="btn btn-arah">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="popup-tutup" class="popup hidden">
+      <div class="popup-backdrop"></div>
+      <div class="popup-panel popup-tutup-panel">
+        <h3>PILIH 1 KARTU UNTUK DITUTUP</h3>
+        <div id="popup-tutup-cards" class="popup-tutup-grid"></div>
+        <button id="btn-tutup-cancel" class="btn btn-cancel">BATAL</button>
+      </div>
+    </div>
+
+    <div id="popup-kalah" class="popup hidden">
+      <div class="popup-backdrop"></div>
+      <div class="popup-panel popup-kalah-panel">
+        <div class="kalah-emoji">💀</div>
+        <h2 id="kalah-title">KALAH!</h2>
+        <p id="kalah-reason"></p>
+        <button id="btn-kalah-ok" class="btn btn-primary">OK</button>
+      </div>
+    </div>
+
+    <div id="popup-hasil" class="popup hidden">
+      <div class="popup-backdrop"></div>
+      <div class="popup-panel popup-hasil-panel">
+        <h2 id="hasil-title">🏆 MENANG!</h2>
+        <p id="hasil-subtitle"></p>
+        <div id="hasil-list" class="hasil-list"></div>
+        <p id="hasil-pengocok" class="hasil-pengocok"></p>
+        <button id="btn-hasil-ok" class="btn btn-primary">MAIN LAGI</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const popup = document.getElementById('popup-room-info');
+      const close = () => popup?.classList.add('hidden');
+      document.getElementById('btn-room-info-close')?.addEventListener('click', close);
+      document.getElementById('btn-room-info-done')?.addEventListener('click', close);
+      popup?.querySelector('[data-close-room-info]')?.addEventListener('click', close);
+    });
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
