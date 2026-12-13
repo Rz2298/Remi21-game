@@ -1,0 +1,7 @@
+
+server/
+tests/
+.hopweb/
+README.md
+package.json
+peckage.json
